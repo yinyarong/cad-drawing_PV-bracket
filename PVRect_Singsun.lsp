@@ -624,9 +624,13 @@
         nut_inner (* (+ (/ diameter 2.0) 70.0) 5.0)
         nut_outer (* (+ (/ diameter 2.0) 70.0 100.0) 5.0)
         post_start_y (- hoop2_y 175.0)
-        post_half_width (* (- post_width 20.0) 2.5)
-        brace_hw (* (- brace_width 20.0) 2.5)
+        post_half_width (* post_width 2.5)
+        post_inner_half_width (* (- post_width 20.0) 2.5)
+        brace_hw (* brace_width 2.5)
+        brace_inner_hw (* (- brace_width 20.0) 2.5)
         brace_nut_pts nil)
+  (if (not (tblsearch "LTYPE" "DASHED"))
+    (command "_.-LINETYPE" "_Load" "DASHED" "acad.lin" ""))
   ;; Crossbeam axis is 30 mm above the pile top; its 60 mm section is centered on the axis.
   (entmake (list '(0 . "LINE") '(8 . "AXIS")
                  (cons 10 (list (- center_x crossbeam_half) crossbeam_y 0.0))
@@ -671,13 +675,19 @@
                    (cons 10 (list post_x post_start_y 0.0))
                    (cons 11 (list post_x post_end_y 0.0))))
     (setq *sg_elev_phc_column_ents* (cons (entlast) *sg_elev_phc_column_ents*))
-    ;; Keep the post rectangle centered and full-length; reduce its input width by 20 mm.
+    ;; Draw both full-length post outlines: input width, plus a 20 mm narrower dashed outline.
     (entmake (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") '(100 . "AcDbPolyline")
                    '(8 . "0") '(62 . 2) '(90 . 4) '(70 . 1)
                    (list 10 (- post_x post_half_width) post_end_y)
                    (list 10 (+ post_x post_half_width) post_end_y)
                    (list 10 (+ post_x post_half_width) post_start_y)
                    (list 10 (- post_x post_half_width) post_start_y)))
+    (entmake (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") '(100 . "AcDbPolyline")
+                   '(8 . "0") '(62 . 2) '(6 . "DASHED") '(90 . 4) '(70 . 1)
+                   (list 10 (- post_x post_inner_half_width) post_end_y)
+                   (list 10 (+ post_x post_inner_half_width) post_end_y)
+                   (list 10 (+ post_x post_inner_half_width) post_start_y)
+                   (list 10 (- post_x post_inner_half_width) post_start_y)))
     (if (tblsearch "BLOCK" "Nut")
       (progn
         (entmake (list '(0 . "INSERT") '(2 . "Nut") '(8 . "AXIS")
@@ -722,7 +732,7 @@
                        (cons 10 (list (car brace_ext_start) (cadr brace_ext_start) 0.0))
                        (cons 11 (list (car brace_ext_end) (cadr brace_ext_end) 0.0))))
         (setq *sg_elev_brace_ents* (cons (entlast) *sg_elev_brace_ents*))
-        ;; Keep the brace rectangle centered and full-length; reduce its input width by 20 mm.
+        ;; Draw a full-input-width brace outline and a 20 mm narrower dashed outline.
         (entmake (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") '(100 . "AcDbPolyline")
                        '(8 . "beam") '(90 . 4) '(70 . 1)
                        (list 10 (+ brace_mid_x (* brace_nx brace_hl) (* brace_perp_x brace_hw))
@@ -734,6 +744,17 @@
                                 (+ brace_mid_y (* brace_ny (- brace_hl)) (* brace_perp_y (- brace_hw))))
                        (list 10 (+ brace_mid_x (* brace_nx (- brace_hl)) (* brace_perp_x brace_hw))
                                 (+ brace_mid_y (* brace_ny (- brace_hl)) (* brace_perp_y brace_hw)))))
+        ;; Same brace length, with a 20 mm narrower dashed outline.
+        (entmake (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") '(100 . "AcDbPolyline")
+                       '(8 . "beam") '(6 . "DASHED") '(90 . 4) '(70 . 1)
+                       (list 10 (+ brace_mid_x (* brace_nx brace_hl) (* brace_perp_x brace_inner_hw))
+                                (+ brace_mid_y (* brace_ny brace_hl) (* brace_perp_y brace_inner_hw)))
+                       (list 10 (+ brace_mid_x (* brace_nx brace_hl) (* brace_perp_x (- brace_inner_hw)))
+                                (+ brace_mid_y (* brace_ny brace_hl) (* brace_perp_y (- brace_inner_hw))))
+                       (list 10 (+ brace_mid_x (* brace_nx (- brace_hl)) (* brace_perp_x (- brace_inner_hw)))
+                                (+ brace_mid_y (* brace_ny (- brace_hl)) (* brace_perp_y (- brace_inner_hw))))
+                       (list 10 (+ brace_mid_x (* brace_nx (- brace_hl)) (* brace_perp_x brace_inner_hw))
+                                (+ brace_mid_y (* brace_ny (- brace_hl)) (* brace_perp_y brace_inner_hw)))))
       )
     )
   )
@@ -1053,7 +1074,7 @@
                        ;; 绘制 post-axis #1/#2；C-post-double / C-3P4B 与 O-post 延伸轴线并绘制截面矩形
                        (setvar "CLAYER" "AXIS")
                        (cond
-                         ((or (member *sg_global_elev_type* '(1 5)) (= *sg_global_elev_type* 3))  ;; C-post: 上延 175, 下延 7500
+                         ((or (member *sg_global_elev_type* '(1 5 6)) (= *sg_global_elev_type* 3))  ;; C-post: 上延 175, 下延 7500
                           (setq post1_x     U1_rot_x
                                 post2_x     U2_rot_x
                                 post1_top_y  (+ U1_rot_y 175.0)
@@ -1170,7 +1191,7 @@
                        (setvar "CLAYER" "DIM")
                        (if (and (not (= *sg_global_elev_type* 3))
                                 (not (= *sg_global_elev_type* 4))
-                                (not (= *sg_global_elev_type* 5)))
+                                (not (member *sg_global_elev_type* '(5 6))))
                          (command "_.DIMLINEAR" "_NON" (list post1_x lower_top_axis_y 0.0) "_NON" (list post2_x lower_top_axis_y 0.0) "_NON" (list (/ (+ post1_x post2_x) 2.0) (- lower_top_axis_y 2000.0) 0.0))
                        )
 
@@ -1214,7 +1235,7 @@
                         ;; C-3P4B: target each intersection 1520mm from its beam end,
                         ;; then move each outward by strictly more than 100mm along the beam.
                         ;; Keep the horizontal axis spacing on a 100mm increment.
-                        (if (= *sg_global_elev_type* 5)
+                        (if (member *sg_global_elev_type* '(5 6))
                           (progn
                             (setq c3p4b_beam_angle (angle (list ax_L_rx ax_L_ry) (list ax_R_rx ax_R_ry))
                                   c3p4b_target_gap (- (- ax_R_rx ax_L_rx) (* 15200.0 (cos c3p4b_beam_angle)))
@@ -1237,10 +1258,29 @@
                                              (cons 10 (list c3p4b_post_x c3p4b_post_top_y 0.0))
                                              (cons 11 (list c3p4b_post_x lower_top_axis_y 0.0))))
                               (setq *sg_elev_post_ents* (cons (entlast) *sg_elev_post_ents*))
-                              ;; Horizontal brace-connector axis: W + 2*(30+50) mm,
-                              ;; centered on the post axis and 200mm above ground.
-                              (setq c3p4b_conn_half_len (* (+ (/ *sg_global_post_w* 2.0) 80.0) 5.0)
-                                    c3p4b_conn_y (+ lower_top_axis_y 1000.0))
+                              ;; Post rectangles remain in both 3P4B elevation types.
+                              (setvar "CLAYER" "beam")
+                              (entmake (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") '(100 . "AcDbPolyline")
+                                             '(8 . "beam") '(62 . 4) '(90 . 4) '(70 . 1)
+                                             (list 10 (- c3p4b_post_x c3p4b_post_half_w) c3p4b_post_top_y)
+                                             (list 10 (+ c3p4b_post_x c3p4b_post_half_w) c3p4b_post_top_y)
+                                             (list 10 (+ c3p4b_post_x c3p4b_post_half_w) lower_top_axis_y)
+                                             (list 10 (- c3p4b_post_x c3p4b_post_half_w) lower_top_axis_y)))
+                              (setq c3p4b_post_inner_half_w (* (- *sg_global_post_w* 20.0) 2.5))
+                              (entmake (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") '(100 . "AcDbPolyline")
+                                             '(8 . "beam") '(62 . 4) '(90 . 4) '(70 . 1)
+                                             (list 10 (- c3p4b_post_x c3p4b_post_inner_half_w) c3p4b_post_top_y)
+                                             (list 10 (+ c3p4b_post_x c3p4b_post_inner_half_w) c3p4b_post_top_y)
+                                             (list 10 (+ c3p4b_post_x c3p4b_post_inner_half_w) lower_top_axis_y)
+                                             (list 10 (- c3p4b_post_x c3p4b_post_inner_half_w) lower_top_axis_y)))
+                              (setvar "CLAYER" "AXIS")
+                              ;; O-3P4B retains the posts but omits all brace-connector geometry.
+                              (if (= *sg_global_elev_type* 5)
+                                (progn
+                                  ;; Horizontal brace-connector axis: W + 2*(30+50) mm,
+                                  ;; centered on the post axis and 200mm above ground.
+                                  (setq c3p4b_conn_half_len (* (+ (/ *sg_global_post_w* 2.0) 80.0) 5.0)
+                                        c3p4b_conn_y (+ lower_top_axis_y 1000.0))
                               (entmake (list '(0 . "LINE") '(8 . "AXIS")
                                              (cons 10 (list (- c3p4b_post_x c3p4b_conn_half_len) c3p4b_conn_y 0.0))
                                              (cons 11 (list (+ c3p4b_post_x c3p4b_conn_half_len) c3p4b_conn_y 0.0))))
@@ -1259,20 +1299,6 @@
                                              (list 10 (+ c3p4b_post_x c3p4b_conn_half_len) (+ c3p4b_conn_y 237.5))
                                              (list 10 (+ c3p4b_post_x c3p4b_conn_half_len) (- c3p4b_conn_y 237.5))
                                              (list 10 (- c3p4b_post_x c3p4b_conn_half_len) (- c3p4b_conn_y 237.5))))
-                              ;; Post rectangles share the axis endpoints; the inner width is 20mm smaller.
-                              (entmake (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") '(100 . "AcDbPolyline")
-                                             '(8 . "beam") '(62 . 4) '(90 . 4) '(70 . 1)
-                                             (list 10 (- c3p4b_post_x c3p4b_post_half_w) c3p4b_post_top_y)
-                                             (list 10 (+ c3p4b_post_x c3p4b_post_half_w) c3p4b_post_top_y)
-                                             (list 10 (+ c3p4b_post_x c3p4b_post_half_w) lower_top_axis_y)
-                                             (list 10 (- c3p4b_post_x c3p4b_post_half_w) lower_top_axis_y)))
-                              (setq c3p4b_post_inner_half_w (* (- *sg_global_post_w* 20.0) 2.5))
-                              (entmake (list '(0 . "LWPOLYLINE") '(100 . "AcDbEntity") '(100 . "AcDbPolyline")
-                                             '(8 . "beam") '(62 . 4) '(90 . 4) '(70 . 1)
-                                             (list 10 (- c3p4b_post_x c3p4b_post_inner_half_w) c3p4b_post_top_y)
-                                             (list 10 (+ c3p4b_post_x c3p4b_post_inner_half_w) c3p4b_post_top_y)
-                                             (list 10 (+ c3p4b_post_x c3p4b_post_inner_half_w) lower_top_axis_y)
-                                             (list 10 (- c3p4b_post_x c3p4b_post_inner_half_w) lower_top_axis_y)))
                               ;; Four M14 Nuts per connector: two on the post axis, two on the connector axis.
                               (setvar "CLAYER" "AXIS")
                               (if (tblsearch "BLOCK" "Nut")
@@ -1295,6 +1321,8 @@
                                   )
                                 )
                                 (prompt "\n>>> Warning: Block 'Nut' not found; skipping C-3P4B brace-connector Nuts.")
+                                  )
+                                )
                               )
                             )
                             (setvar "CLAYER" "DIM")
@@ -1496,6 +1524,14 @@
                           )
                         )
 
+                        ;; O-3P4B has no brace attachment points; dimension only beam ends and posts.
+                        (if (= *sg_global_elev_type* 6)
+                          (setq key_points
+                            (list (list ax_L_rx ax_L_ry "L")
+                                  (list c3p4b_post1_x c3p4b_post1_y "Post1")
+                                  (list c3p4b_post2_x c3p4b_post2_y "Post2")
+                                  (list ax_R_rx ax_R_ry "R"))))
+
                         ;; 计算每个点在斜轴线上的投影距离，并排序
                         (setq sorted_points (vl-sort key_points
                                                     '(lambda (p1 p2)
@@ -1577,7 +1613,7 @@
                         )
 
                         ;; C-post / O-post / PHC Pile: 沿 beam-angle-axis 绘制斜向截面矩形（beam 元素）
-                        (if (or (member *sg_global_elev_type* '(1 5)) (= *sg_global_elev_type* 2) (= *sg_global_elev_type* 3) (= *sg_global_elev_type* 4))
+                        (if (or (member *sg_global_elev_type* '(1 5 6)) (= *sg_global_elev_type* 2) (= *sg_global_elev_type* 3) (= *sg_global_elev_type* 4))
                           (progn
                             (if (not (tblsearch "LAYER" "beam")) (entmake '((0 . "LAYER") (100 . "AcDbSymbolTableRecord") (100 . "AcDbLayerTableRecord") (2 . "beam") (70 . 0) (62 . 4))))
                             (setvar "CLAYER" "beam")
@@ -1633,7 +1669,7 @@
                         (if (tblsearch "BLOCK" block_name)
                           (progn
                             ;; 在 beam-angle-axis 与 post-axis #1 的交点插入块 (U1_rot)，O-post/C-post-single 不插入
-                            (if (not (or (= *sg_global_elev_type* 2) (= *sg_global_elev_type* 3) (= *sg_global_elev_type* 4) (= *sg_global_elev_type* 5)))
+                            (if (not (or (= *sg_global_elev_type* 2) (= *sg_global_elev_type* 3) (= *sg_global_elev_type* 4) (member *sg_global_elev_type* '(5 6))))
                               (progn
                                 (entmake (list '(0 . "INSERT")
                                                (cons 2 block_name)
@@ -1646,7 +1682,7 @@
                             )
 
                             ;; 在 beam-angle-axis 与 post-axis #2 的交点插入块 (U2_rot)，O-post/C-post-single 不插入
-                            (if (not (or (= *sg_global_elev_type* 2) (= *sg_global_elev_type* 3) (= *sg_global_elev_type* 4) (= *sg_global_elev_type* 5)))
+                            (if (not (or (= *sg_global_elev_type* 2) (= *sg_global_elev_type* 3) (= *sg_global_elev_type* 4) (member *sg_global_elev_type* '(5 6))))
                               (progn
                                 (entmake (list '(0 . "INSERT")
                                                (cons 2 block_name)
@@ -1661,7 +1697,7 @@
                             ;; 在 beam-angle-axis 与 brace-axis #1 的交点插入块 (brace_int1)，C-post-single / PHC Pile 不插入
                             (if (and (not (= *sg_global_elev_type* 3))
                                      (not (= *sg_global_elev_type* 4))
-                                     (not (= *sg_global_elev_type* 5)))
+                                     (not (member *sg_global_elev_type* '(5 6))))
                               (progn
                                 (entmake (list '(0 . "INSERT")
                                                (cons 2 block_name)
@@ -1676,7 +1712,7 @@
                             ;; 在 beam-angle-axis 与 brace-axis #2 的交点插入块 (brace_int2)，C-post-single / PHC Pile 不插入
                             (if (and (not (= *sg_global_elev_type* 3))
                                      (not (= *sg_global_elev_type* 4))
-                                     (not (= *sg_global_elev_type* 5)))
+                                     (not (member *sg_global_elev_type* '(5 6))))
                               (progn
                                 (entmake (list '(0 . "INSERT")
                                                (cons 2 block_name)
@@ -1745,7 +1781,7 @@
                                 (ssadd (entlast) ss_pv)
                               )
                             )
-                            ;; C-3P4B: four Nuts positioned from the beam ends and center.
+                            ;; C-3P4B: four brace Nuts and braces positioned from the beam ends and center.
                             (if (= *sg_global_elev_type* 5)
                               (progn
                                 (foreach nut_pt (list c3p4b_nut_left_outer c3p4b_nut_left_inner
@@ -2061,7 +2097,7 @@
                         )
                         ;; C/O-post: angle label between beam-axis and DIM horizontal line
                         ;; 角度为 0 时梁轴与地面平行，无交点可标注（且下面要除以 sin），跳过
-                        (if (and (or (member *sg_global_elev_type* '(1 5)) (= *sg_global_elev_type* 2) (= *sg_global_elev_type* 3))
+                        (if (and (or (member *sg_global_elev_type* '(1 5 6)) (= *sg_global_elev_type* 2) (= *sg_global_elev_type* 3))
                                  (> (abs (sin ang_rad)) 1e-6))
                           (progn
                             (setvar "CLAYER" "DIM")
@@ -2267,7 +2303,7 @@
                 (setq i (1+ i))
               )
               (setq purlin_xlist (vl-sort purlin_xlist '(lambda (a b) (< (car a) (car b)))))
-              (if (and (= *sg_global_elev_type* 5) (= (length purlin_xlist) 6))
+              (if (and (member *sg_global_elev_type* '(5 6)) (= (length purlin_xlist) 6))
                 (progn
                   ;; C-3P4B thumbnail purlin layers, explicitly left-to-right.
                   (setq purlin_layer_order
@@ -2283,7 +2319,7 @@
                   (setq cnt_lo '(2 1) cnt_hi '(1 2))
                 )
                 (progn
-                  (if (and (= *sg_global_elev_type* 5) (/= (length purlin_xlist) 6))
+                  (if (and (member *sg_global_elev_type* '(5 6)) (/= (length purlin_xlist) 6))
                     (prompt (strcat "\n>>> C-3P4B expected 6 purlin axes; found "
                                     (itoa (length purlin_xlist)) ". Using default purlin layer split.")))
                   (setq split_idx (/ (length purlin_xlist) 2)
@@ -2392,7 +2428,7 @@
                 (setq edata (entget en_new))
                 (entmod (subst (cons 8 "03Brace") (assoc 8 edata) edata))
                 (ssadd en_new ss_scaled_all)
-                (if (= *sg_global_elev_type* 5)
+                (if (member *sg_global_elev_type* '(5 6))
                   (setq c3p4b_brace_copy_list (cons en_new c3p4b_brace_copy_list)))
                 (setq en_new (entnext en_new))
               )
@@ -2521,7 +2557,7 @@
           (if (= *sg_global_elev_type* 4)
             (PVRectSgs_ClipPHCThumbnail ss_scaled_all))
           ;; C-3P4B thumbnail: trim the 35mm post-axis extension above the beam-axis.
-          (if (and (= *sg_global_elev_type* 5) post_copy_list)
+          (if (and (member *sg_global_elev_type* '(5 6)) post_copy_list)
             (foreach en post_copy_list
               (if (and en (entget en))
                 (progn
@@ -2540,7 +2576,7 @@
           )
           ;; C-3P4B thumbnail braces: clip the extended upper ends to the beam-axis,
           ;; then move each lower end horizontally onto its nearest post-axis.
-          (if (and (= *sg_global_elev_type* 5) c3p4b_brace_copy_list
+          (if (and (member *sg_global_elev_type* '(5 6)) c3p4b_brace_copy_list
                    beam_copy_ent (entget beam_copy_ent) post_copy_list
                    (>= (length post_copy_list) 2))
             (progn
@@ -2637,7 +2673,7 @@
           (if (and post_copy_list lower_top_axis_y U1_rot_y U2_rot_y
                    (not (= *sg_global_elev_type* 3))
                    (not (= *sg_global_elev_type* 4))
-                                     (not (= *sg_global_elev_type* 5)))
+                                     (not (member *sg_global_elev_type* '(5 6))))
             (progn
               ;; For O-post the post has shifted X; find beam Y at new post X via slope
               (setq beam_dy_per_dx (if (not (= U2_rot_x U1_rot_x))
@@ -3511,7 +3547,7 @@
     (mode_tile k (if plan 1 0))
   )
   (mode_tile "val_brace_w" (if plan 1 0))
-  (mode_tile "val_post_w" (if (and (not plan) (or (= typ "0") (= typ "2") (= typ "3") (= typ "4"))) 0 1))
+  (mode_tile "val_post_w" (if (and (not plan) (or (= typ "0") (= typ "2") (= typ "3") (= typ "4") (= typ "5"))) 0 1))
   (mode_tile "val_post_d" (if (and (not plan) (= typ "1")) 0 1))
   (mode_tile "val_phc_diameter" (if (and (not plan) phc) 0 1))
   (mode_tile "val_phc_exposure" (if (and (not plan) phc) 0 1))
@@ -3522,7 +3558,7 @@
   (setq rows (atoi (get_tile "val_n"))
         typ  (get_tile "val_elevation"))
   (set_tile "type_hint"
-    (if (and (= (get_tile "view_mode") "rb_elev") (= typ "4") (/= rows 3)) "Only for 3P" ""))
+    (if (and (= (get_tile "view_mode") "rb_elev") (member typ '("4" "5")) (/= rows 3)) "Only for 3P" ""))
   (PVRectSgs_DlgModes)
   (princ)
 )
@@ -3601,7 +3637,7 @@
     (set_tile "val_h" h_str) (set_tile "val_w" w_str) (set_tile "val_n" n_str) (set_tile "val_m" m_str) (set_tile "val_hole" hole_str) (set_tile "val_zn" zn_str) (set_tile "val_zd" zd_str) (set_tile "val_zde" zde_str) (set_tile "val_ew_slope" ew_slope_str)
     (set_tile "val_clearance" clearance_str) (set_tile "val_angle" angle_str)
     (start_list "val_elevation")
-    (add_list "C-post-double") (add_list "O-post") (add_list "C-post-single") (add_list "PHC Pile") (add_list "C-3P4B")
+    (add_list "C-post-double") (add_list "O-post") (add_list "C-post-single") (add_list "PHC Pile") (add_list "C-3P4B") (add_list "O-3P4B")
     (end_list)
     (set_tile "val_elevation" elev_str)
     (set_tile "type_hint" "")
@@ -3619,7 +3655,7 @@
     (action_tile "val_n" "(PVRectSgs_UpdateElevTypes)")
     (action_tile "view_mode" "(PVRectSgs_UpdateElevTypes)")
     (action_tile "val_clearance" "(PVRectSgs_UpdatePhcExposure)")
-    (action_tile "accept" "(if (and (= (get_tile \"view_mode\") \"rb_elev\") (= (get_tile \"val_elevation\") \"4\") (/= (atoi (get_tile \"val_n\")) 3)) (PVRectSgs_UpdateElevTypes) (progn (setq h_str (get_tile \"val_h\") w_str (get_tile \"val_w\") n_str (get_tile \"val_n\") m_str (get_tile \"val_m\") hole_str (get_tile \"val_hole\") zn_str (get_tile \"val_zn\") zd_str (get_tile \"val_zd\") zde_str (get_tile \"val_zde\") ew_slope_str (get_tile \"val_ew_slope\") view_str (cond ((= (get_tile \"view_mode\") \"rb_elev\") \"elev\") ((= (get_tile \"view_mode\") \"rb_model\") \"model\") (T \"plan\")) clearance_str (get_tile \"val_clearance\") angle_str (get_tile \"val_angle\") elev_str (get_tile \"val_elevation\") post_w_str (get_tile \"val_post_w\") brace_w_str (get_tile \"val_brace_w\") post_d_str (get_tile \"val_post_d\") phc_diameter_str (get_tile \"val_phc_diameter\") phc_exposure_str (get_tile \"val_phc_exposure\") beam_h_str (get_tile \"val_beam_h\") purlin_H_str (get_tile \"val_purlin_H\")) (done_dialog 1)))")
+    (action_tile "accept" "(if (and (= (get_tile \"view_mode\") \"rb_elev\") (member (get_tile \"val_elevation\") '(\"4\" \"5\")) (/= (atoi (get_tile \"val_n\")) 3)) (PVRectSgs_UpdateElevTypes) (progn (setq h_str (get_tile \"val_h\") w_str (get_tile \"val_w\") n_str (get_tile \"val_n\") m_str (get_tile \"val_m\") hole_str (get_tile \"val_hole\") zn_str (get_tile \"val_zn\") zd_str (get_tile \"val_zd\") zde_str (get_tile \"val_zde\") ew_slope_str (get_tile \"val_ew_slope\") view_str (cond ((= (get_tile \"view_mode\") \"rb_elev\") \"elev\") ((= (get_tile \"view_mode\") \"rb_model\") \"model\") (T \"plan\")) clearance_str (get_tile \"val_clearance\") angle_str (get_tile \"val_angle\") elev_str (get_tile \"val_elevation\") post_w_str (get_tile \"val_post_w\") brace_w_str (get_tile \"val_brace_w\") post_d_str (get_tile \"val_post_d\") phc_diameter_str (get_tile \"val_phc_diameter\") phc_exposure_str (get_tile \"val_phc_exposure\") beam_h_str (get_tile \"val_beam_h\") purlin_H_str (get_tile \"val_purlin_H\")) (done_dialog 1)))")
     (action_tile "cancel" "(done_dialog 0)")
     (action_tile "btn_import" "(PVRectSgs_ImportExcel)(PVRectSgs_UpdateElevTypes)")
     

@@ -13,7 +13,7 @@ A collection of AutoLISP scripts that automate structural engineering drawing ta
 - **Dialog-driven PV array generation** — enter panel dimensions, row/column counts, bracket spacing, clearance, and tilt angle; full engineering drawing is generated automatically
 - **Plan / Elevation / MyModel output** — radio buttons at the top of the dialog pick one output; OK generates the plan view, the elevation view of the selected Type, or the 3D model
 - **Excel parameter import** — reads defaults from the newest `.xls*` file in the saved drawing's directory (`~$` lock files skipped); each variant uses its own workbook mapping and template detection
-- **Multiple elevation types** — C-post-double, O-post, C-post-single, PHC Pile, and C-3P4B elevation views with configurable member sections
+- **Multiple elevation types** — C-post-double, O-post, C-post-single, PHC Pile, C-3P4B, and O-3P4B elevation views with configurable member sections
 - **Structural cross-section tools** — brace and C-post rectangle pairs generated perpendicular to any selected LINE
 - **Aligned dimension annotation** — `DIMALIGNED` labels placed below selected lines with TSSD-compatible styles and automatic scale-based offsets
 - **3D model assembly** — rotates geometry, builds full-length purlins, copies frames along Y (edge spans `zd-e` and middle spans `zd` may differ, optional east-west slope), then exports to DXF R2010
@@ -83,7 +83,7 @@ The `PVRect_Singsun` and `PVRect_Enertrack` dialogs expose the same elevation pa
 | Parameter | Description | Default |
 |-----------|-------------|---------|
 | Output | Plan view / Elevation view / MyModel (only one) | Plan view |
-| Type | Elevation type: C-post-double / O-post / C-post-single / PHC Pile / C-3P4B (C-3P4B requires 3 rows) | C-post-double |
+| Type | Elevation type: C-post-double / O-post / C-post-single / PHC Pile / C-3P4B / O-3P4B (both 3P4B types require 3 rows) | C-post-double |
 | `h` / `w` | PV panel height / width (mm) | 2382 / 1134 |
 | `n` / `m` | Row count / column count | 2 / 12 |
 | `hole` | Hole spacing (mm) | 1400 |
@@ -93,7 +93,7 @@ The `PVRect_Singsun` and `PVRect_Enertrack` dialogs expose the same elevation pa
 | `clearance` | Ground clearance below PV panel (mm) | 400 |
 | `angle` | Panel tilt angle (°) | 20 |
 | `post_w` / `post_d` | C-post width / O-post diameter (mm, elevation only) | 80 / 60 |
-| `brace_w` | PHC brace width; section is reduced by 20 mm for the displayed outline (mm) | 50 |
+| `brace_w` | PHC brace width; solid outline uses the input width and dashed outline is 20 mm narrower (mm) | 50 |
 | PHC Diameter | PHC pile diameter (mm; PHC Pile only) | 300 |
 | Above-ground Height | PHC pile exposure above grade (mm; PHC Pile only; initially clearance − 100) | 300 |
 | `purlin_H` | Purlin bracket height in elevation (mm) | 80 |
