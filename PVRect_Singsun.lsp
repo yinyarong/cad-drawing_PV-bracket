@@ -787,13 +787,35 @@
   (princ)
 )
 ;;
+;; Return beam-axis X coordinates for every PV support axis, sorted left-to-right.
+(defun PVRectSgs_O3P4BSupportXs (pv_start_x pv_start_y beam_axis_y ang_rad / idx xs x1 x2 x)
+  (setq idx 0 xs nil)
+  (while (< idx *sg_global_n*)
+    (setq x1 (+ pv_start_x
+                (* (/ (- *sg_global_h* *sg_global_hole*) 2.0) 5.0)
+                (* idx (* (+ *sg_global_h* 20.0) 5.0)))
+          x2 (+ x1 (* *sg_global_hole* 5.0)))
+    (foreach x (if (= *sg_global_nop* 3)
+                 (list x1 (/ (+ x1 x2) 2.0) x2)
+                 (list x1 x2))
+      (setq xs
+        (cons (+ pv_start_x
+                 (* (- x pv_start_x) (cos ang_rad))
+                 (* (- pv_start_y beam_axis_y) (sin ang_rad)))
+              xs))
+    )
+    (setq idx (1+ idx))
+  )
+  (vl-sort xs '(lambda (a b) (< a b)))
+)
+
 ;; 生成的轴线类型说明：
 ;; - post-axis: 右侧图形中的两根竖向立柱轴线（U1, U2）
 ;; - beam-angle-axis: 沿 angle 方向的斜轴线
 ;; - brace-axis: 连接 post-axis 与 beam-angle-axis 的斜向连接轴线
 ;; =============================================================================
 
-(defun PVRectSgs_PostFix ( / e_cur ss idx ent err minpt maxpt pt_min global_min_y title_y t1_str e_t1 tb t1_width t1_minX t1_maxX gap_ext line_x1 line_x2 line_top_y line_bot_y t2_x ss_copy e_cur_copy edata ss_copy_sf copy_dist y_a y_b i vx_list bottom_y bottom_dim_y lower_top_axis_y lower_top_dim_y lower_bottom_axis_y lower_bottom_dim_y post1_top_y post1_bot_y post2_top_y post2_bot_y post_half_w1 post_half_w2 purlin_H_cad purlin_bot_y beam_axis_y ss_scaled_all ss_purlin ss_beam ss_post ss_brace ss_new_purlin ent_before en_new purlin_xlist split_idx k px tgt purlin_lo purlin_hi cnt_lo cnt_hi scale_center axis_copy_dist ss_del e_del postfix_start_ent post_copy_list beam_y_scaled post_bot_clamp post_top_clamp ss_bt pt10 pt11 y10 y11 new_y10 new_y11 U1_top_clamp U2_top_clamp sorted_posts clip_pairs pair brace_ext_cad brace_dx brace_dy brace_len brace_nx brace_ny brace_mid_x brace_mid_y brace_perp_x brace_perp_y brace_hl brace_hw1 brace_hw2 dim_perp_x dim_perp_y brace_dim_x brace_dim_y post_mid_y post_dim_x brace_all_info cps_copy_cx blp top_code bot_code top_pt bot_pt new_top new_bot conn_half_x conn_cx_l conn_cx_r obrace_conn_block ax_line_len ax_r ax_cy ax_th ax_dim_y ax_n ax_vx_prev ax_vx_next a1 a2 al ang_align_x ang_rad ar ax_l_ox ax_l_oy ax_l_rot ax_l_rx ax_l_ry ax_r_ox ax_r_oy ax_r_rot ax_r_rx ax_r_ry axis_angle axis_end_pt axis_start_pt axis_total_len axis_x1 axis_x2 axis_x_mid beam_dy_per_dx beam_half_h beam_half_h2 block_name brace_int1_x brace_int1_y brace_int2_x brace_int2_y cps_bdim_pos_l cps_bdim_pos_r cps_bext_l_bot cps_bext_l_top cps_bext_r_bot cps_bext_r_top cps_blp1 cps_blp2 cps_blp3 cps_blp4 cps_bperp_l cps_bperp_r cps_brace_bot_y cps_brace_top_l cps_brace_top_r cps_brace_xoff cps_brp1 cps_brp2 cps_brp3 cps_brp4 cps_hw_new cps_hy_new cps_hy_new2 cps_nut_xoff cps_post_bot cps_post_hw1 cps_post_hw2 cps_post_top cps_post_x cps_post_y cps_split_offset cur_pv_x cy dim_loc_x dim_loc_y dim_loc_y2 dim_nx dim_ny dim_offset e_elev elev_center_x elev_line_bot_y elev_line_top_y elev_line_x1 elev_line_x2 elev_t1_maxx elev_t1_minx elev_t1_str elev_t1_width elev_title_y en half_d key_points l_span line_end_pt line_end_r_pt line_end_r_x line_end_r_y line_end_x line_end_y line_start_r_x line_start_r_y line_start_x line_start_y max_axis_x mid_orig_x mid_orig_y mid_x mid_y min_axis_x my_breaks new_line_x1 new_line_x2 next_pv_x obolt_offset_cad offset_dist opost_ang_arc_x opost_ang_arc_y opost_ang_t opost_ang_vx opost_base_dist opost_post_x1 opost_post_x2 opost_tri_dist_cad opost_tri_top_y1 opost_tri_top_y2 p1 p2 pi_idx post1_x post2_x pv_p1_x pv_p1_y pv_p2_x pv_p2_y pv_start_x pv_start_y r1 r2 rect_half_h rect_half_w rl rr screw_pile_block seg1_loc_x seg1_loc_y seg1_mid_x seg1_mid_y seg2_loc_x seg2_loc_y seg2_mid_x seg2_mid_y seg3_loc_x seg3_loc_y seg3_mid_x seg3_mid_y seg4_loc_x seg4_loc_y seg4_mid_x seg4_mid_y sorted_points sp_vla ss_obs ss_pv target_w_cad target_w_phys tb_elev total_dim_loc_x total_dim_loc_y total_dim_offset total_mid_x total_mid_y tri_conn_block u1_clamp_y u1_orig_x u1_rot u1_rot_x u1_rot_y u2_clamp_y u2_orig_x u2_rot u2_rot_x u2_rot_y w_phys_max sp_bbmin sp_bbmax phc_nut_offset phc_post_left_x phc_post_left_y phc_post_right_x phc_post_right_y)
+(defun PVRectSgs_PostFix ( / e_cur ss idx ent err minpt maxpt pt_min global_min_y title_y t1_str e_t1 tb t1_width t1_minX t1_maxX gap_ext line_x1 line_x2 line_top_y line_bot_y t2_x ss_copy e_cur_copy edata ss_copy_sf copy_dist y_a y_b i vx_list bottom_y bottom_dim_y lower_top_axis_y lower_top_dim_y lower_bottom_axis_y lower_bottom_dim_y post1_top_y post1_bot_y post2_top_y post2_bot_y post_half_w1 post_half_w2 purlin_H_cad purlin_bot_y beam_axis_y ss_scaled_all ss_purlin ss_beam ss_post ss_brace ss_new_purlin ent_before en_new purlin_xlist split_idx k px tgt purlin_lo purlin_hi cnt_lo cnt_hi scale_center axis_copy_dist ss_del e_del postfix_start_ent post_copy_list beam_y_scaled post_bot_clamp post_top_clamp ss_bt pt10 pt11 y10 y11 new_y10 new_y11 U1_top_clamp U2_top_clamp sorted_posts clip_pairs pair brace_ext_cad brace_dx brace_dy brace_len brace_nx brace_ny brace_mid_x brace_mid_y brace_perp_x brace_perp_y brace_hl brace_hw1 brace_hw2 dim_perp_x dim_perp_y brace_dim_x brace_dim_y post_mid_y post_dim_x brace_all_info cps_copy_cx blp top_code bot_code top_pt bot_pt new_top new_bot conn_half_x conn_cx_l conn_cx_r obrace_conn_block ax_line_len ax_r ax_cy ax_th ax_dim_y ax_n ax_vx_prev ax_vx_next a1 a2 al ang_align_x ang_rad ar ax_l_ox ax_l_oy ax_l_rot ax_l_rx ax_l_ry ax_r_ox ax_r_oy ax_r_rot ax_r_rx ax_r_ry axis_angle axis_end_pt axis_start_pt axis_total_len axis_x1 axis_x2 axis_x_mid beam_dy_per_dx beam_half_h beam_half_h2 block_name brace_int1_x brace_int1_y brace_int2_x brace_int2_y cps_bdim_pos_l cps_bdim_pos_r cps_bext_l_bot cps_bext_l_top cps_bext_r_bot cps_bext_r_top cps_blp1 cps_blp2 cps_blp3 cps_blp4 cps_bperp_l cps_bperp_r cps_brace_bot_y cps_brace_top_l cps_brace_top_r cps_brace_xoff cps_brp1 cps_brp2 cps_brp3 cps_brp4 cps_hw_new cps_hy_new cps_hy_new2 cps_nut_xoff cps_post_bot cps_post_hw1 cps_post_hw2 cps_post_top cps_post_x cps_post_y cps_split_offset cur_pv_x cy dim_loc_x dim_loc_y dim_loc_y2 dim_nx dim_ny dim_offset e_elev elev_center_x elev_line_bot_y elev_line_top_y elev_line_x1 elev_line_x2 elev_t1_maxx elev_t1_minx elev_t1_str elev_t1_width elev_title_y en half_d key_points l_span line_end_pt line_end_r_pt line_end_r_x line_end_r_y line_end_x line_end_y line_start_r_x line_start_r_y line_start_x line_start_y max_axis_x mid_orig_x mid_orig_y mid_x mid_y min_axis_x my_breaks new_line_x1 new_line_x2 next_pv_x obolt_offset_cad offset_dist opost_ang_arc_x opost_ang_arc_y opost_ang_t opost_ang_vx opost_base_dist opost_nominal_x1 opost_nominal_x2 opost_post_x1 opost_post_x2 opost_tri_dist_cad opost_tri_top_y1 opost_tri_top_y2 p1 p2 pi_idx post1_x post2_x pv_p1_x pv_p1_y pv_p2_x pv_p2_y pv_start_x pv_start_y r1 r2 rect_half_h rect_half_w rl rr screw_pile_block seg1_loc_x seg1_loc_y seg1_mid_x seg1_mid_y seg2_loc_x seg2_loc_y seg2_mid_x seg2_mid_y seg3_loc_x seg3_loc_y seg3_mid_x seg3_mid_y seg4_loc_x seg4_loc_y seg4_mid_x seg4_mid_y sorted_points sp_vla src src_data src_pt10 src_pt11 src_copy_pt10 src_copy_pt11 nearest_post_x ss_obs ss_pv target_w_cad target_w_phys tb_elev total_dim_loc_x total_dim_loc_y total_dim_offset total_mid_x total_mid_y tri_conn_block u1_clamp_y u1_orig_x u1_rot u1_rot_x u1_rot_y u2_clamp_y u2_orig_x u2_rot u2_rot_x u2_rot_y w_phys_max sp_bbmin sp_bbmax phc_nut_offset phc_post_left_x phc_post_left_y phc_post_right_x phc_post_right_y c3p4b_connector_left_origin c3p4b_connector_right_origin c3p4b_connector_left_proj c3p4b_connector_right_proj)
   ;; For C/O-post: capture last entity before PostFix draws anything.
   ;; This boundary covers the main array AND any ZHWBZH_Singsun-generated entities.
   (setq postfix_start_ent (if (not (= *sg_global_elev_type* 0)) (entlast) nil))
@@ -867,9 +889,14 @@
                ;; 右侧立面图：仅在 elevation != No 时绘制水平基线及全部内容
                (if (and *sg_global_clearance* (not (= *sg_global_elev_type* 0)))
                  (progn
-                   ;; 在下图最上方横向 AXIS 轴线右侧端点处往右 4000 画 22000 长的水平线
+                   ;; Match the ground-line length to the PV assembly's horizontal projection.
+                   ;; PV length includes every module and inter-module gap, then accounts for rotation.
                    (setq new_line_x1 (+ *sg_global_endX* 4000.0)
-                         new_line_x2 (+ new_line_x1 22000.0)
+                         new_line_x2 (+ new_line_x1
+                                       (* (+ (* *sg_global_n* *sg_global_h*)
+                                             (* (1- *sg_global_n*) 20.0))
+                                          5.0
+                                          (abs (cos (* *sg_global_angle* (/ pi 180.0))))))
                          *sg_global_new_line_x1* new_line_x1)
                    (entmake (list '(0 . "LINE")
                                   '(8 . "DIM")
@@ -887,7 +914,7 @@
                          ss_pv (ssadd)
                          min_axis_x nil
                          max_axis_x nil)
-                   (setq *sg_elev_purlin_ents* nil *sg_elev_cross_ent* nil *sg_elev_beam_ent* nil *sg_elev_post_ents* nil *sg_elev_brace_ents* nil *sg_elev_phc_crossbeam_ents* nil *sg_elev_phc_hoop_ents* nil *sg_elev_phc_column_ents* nil *sg_elev_phc_pile_ents* nil *sg_brace_track_ents* nil *sg_brace_vis_ents* nil *sg_opost_brace_src_ents* nil *sg_opost_screw_pile_bot_y* nil)
+                   (setq *sg_elev_purlin_ents* nil *sg_elev_cross_ent* nil *sg_elev_beam_ent* nil *sg_elev_post_ents* nil *sg_elev_brace_ents* nil *sg_elev_phc_crossbeam_ents* nil *sg_elev_phc_hoop_ents* nil *sg_elev_phc_column_ents* nil *sg_elev_phc_pile_ents* nil *sg_brace_track_ents* nil *sg_brace_vis_ents* nil *sg_opost_brace_src_ents* nil *sg_o3p4b_brace_ents* nil *sg_opost_screw_pile_bot_y* nil)
                    (if (tblsearch "DIMSTYLE" "TSSD_20_100") (command "-DIMSTYLE" "_R" "TSSD_20_100"))
                    (while (< pi_idx *sg_global_n*)
                      (setq cur_pv_x (+ pv_start_x (* pi_idx (* (+ *sg_global_h* 20.0) 5.0)))
@@ -1060,6 +1087,7 @@
                              (cond
                                ((and (>= *sg_global_post_d* 60.0) (<= *sg_global_post_d* 76.0)) 60.0)
                                ((and (>  *sg_global_post_d* 76.0) (<= *sg_global_post_d* 89.0)) 65.0)
+                               ((= *sg_global_post_d* 95.0) 70.0)
                                (t 60.0)
                              )
                            )
@@ -1068,6 +1096,31 @@
                                  opost_post_x2      (+ U2_rot_x (* (sin ang_rad) opost_tri_dist_cad))
                                  opost_tri_top_y1   (+ U1_rot_y (* (- (cos ang_rad)) opost_tri_dist_cad))
                                  opost_tri_top_y2   (+ U2_rot_y (* (- (cos ang_rad)) opost_tri_dist_cad)))
+                           ;; O-3P4B: align posts toward the second/penultimate PV support axes,
+                           ;; keeping the centered post span on a 100 mm increment.
+                           (if *sg_o3p4b_selected*
+                             (progn
+                               (setq *sg_o3p4b_support_xs* (PVRectSgs_O3P4BSupportXs pv_start_x pv_start_y beam_axis_y ang_rad)
+                                     *sg_o3p4b_target_left* (nth 1 *sg_o3p4b_support_xs*)
+                                     *sg_o3p4b_target_right* (nth (- (length *sg_o3p4b_support_xs*) 2) *sg_o3p4b_support_xs*))
+                               (if (and *sg_o3p4b_target_left* *sg_o3p4b_target_right*)
+                                 (progn
+                                   (setq *sg_o3p4b_target_span* (* 500.0 (fix (/ (- *sg_o3p4b_target_right* *sg_o3p4b_target_left*) 500.0))))
+                                   (if (> *sg_o3p4b_target_span* 0.0)
+                                     (progn
+                                       (setq *sg_o3p4b_target_mid* (/ (+ *sg_o3p4b_target_left* *sg_o3p4b_target_right*) 2.0)
+                                             opost_post_x1 (- *sg_o3p4b_target_mid* (/ *sg_o3p4b_target_span* 2.0))
+                                             opost_post_x2 (+ *sg_o3p4b_target_mid* (/ *sg_o3p4b_target_span* 2.0))
+                                             opost_nominal_x1 (- opost_post_x1 (* (sin ang_rad) opost_tri_dist_cad))
+                                             opost_nominal_x2 (- opost_post_x2 (* (sin ang_rad) opost_tri_dist_cad))
+                                             opost_tri_top_y1 (- (+ U1_rot_y (* (- opost_nominal_x1 U1_rot_x) (/ (sin ang_rad) (cos ang_rad)))) (* (cos ang_rad) opost_tri_dist_cad))
+                                             opost_tri_top_y2 (- (+ U2_rot_y (* (- opost_nominal_x2 U2_rot_x) (/ (sin ang_rad) (cos ang_rad)))) (* (cos ang_rad) opost_tri_dist_cad)))
+                                     )
+                                   )
+                                 )
+                               )
+                             )
+                           )
                          )
                        )
 
@@ -1221,10 +1274,10 @@
                                        (cons 11 (list ax_R_rx ax_R_ry 0.0))))
                         (setq *sg_elev_beam_ent* (entlast))
 
-                        ;; 先计算两个交点坐标（brace-axis 与 beam-angle-axis 的交点）
+                        ;; 先计算两个交点坐标（brace-axis 与 beam-angle-axis 的交点）；交点间距为 1000mm（5000 CAD units）
                         (setq axis_total_len (distance (list ax_L_rx ax_L_ry 0.0) (list ax_R_rx ax_R_ry 0.0))
                               axis_angle (angle (list ax_L_rx ax_L_ry 0.0) (list ax_R_rx ax_R_ry 0.0))
-                              offset_dist (/ (- axis_total_len 3000.0) 2.0))
+                              offset_dist (/ (- axis_total_len 5000.0) 2.0))
                         ;; 左侧交点（brace-axis #1 与 beam-angle-axis 的交点）
                         (setq line_end_pt (polar (list ax_L_rx ax_L_ry 0.0) axis_angle offset_dist)
                               brace_int1_x (car line_end_pt)  brace_int1_y (cadr line_end_pt))
@@ -1524,13 +1577,29 @@
                           )
                         )
 
-                        ;; O-3P4B has no brace attachment points; dimension only beam ends and posts.
-                        (if (= *sg_global_elev_type* 6)
-                          (setq key_points
-                            (list (list ax_L_rx ax_L_ry "L")
-                                  (list c3p4b_post1_x c3p4b_post1_y "Post1")
-                                  (list c3p4b_post2_x c3p4b_post2_y "Post2")
-                                  (list ax_R_rx ax_R_ry "R"))))
+                        ;; O-3P4B detailed beam-axis chain: beam ends, all brace/beam
+                        ;; intersections, and the O-brace-connector origins projected onto the beam-axis.
+                        (if *sg_o3p4b_selected*
+                          (progn
+                            (setq axis_angle (angle axis_start_pt axis_end_pt)
+                                  c3p4b_nut_left_outer (polar axis_start_pt axis_angle 2000.0)
+                                  c3p4b_nut_right_outer (polar axis_end_pt (+ axis_angle pi) 2000.0)
+                                  c3p4b_connector_left_origin (list opost_post_x1 (+ lower_top_axis_y 1500.0))
+                                  c3p4b_connector_right_origin (list opost_post_x2 (+ lower_top_axis_y 1500.0))
+                                  c3p4b_connector_left_proj
+                                    (polar axis_start_pt axis_angle
+                                      (PVRectSgs_GetProjectionDist c3p4b_connector_left_origin axis_start_pt axis_end_pt))
+                                  c3p4b_connector_right_proj
+                                    (polar axis_start_pt axis_angle
+                                      (PVRectSgs_GetProjectionDist c3p4b_connector_right_origin axis_start_pt axis_end_pt))
+                                  key_points (list (list ax_L_rx ax_L_ry "L")
+                                                   (list (car c3p4b_nut_left_outer) (cadr c3p4b_nut_left_outer) "BraceL")
+                                                   (list brace_int1_x brace_int1_y "I1")
+                                                   (list (car c3p4b_connector_left_proj) (cadr c3p4b_connector_left_proj) "ConnectorL")
+                                                   (list (car c3p4b_connector_right_proj) (cadr c3p4b_connector_right_proj) "ConnectorR")
+                                                   (list brace_int2_x brace_int2_y "I2")
+                                                   (list (car c3p4b_nut_right_outer) (cadr c3p4b_nut_right_outer) "BraceR")
+                                                   (list ax_R_rx ax_R_ry "R")))))
 
                         ;; 计算每个点在斜轴线上的投影距离，并排序
                         (setq sorted_points (vl-sort key_points
@@ -1718,6 +1787,19 @@
                                                (cons 2 block_name)
                                                '(8 . "AXIS")
                                                (cons 10 (list brace_int2_x brace_int2_y 0.0))
+                                               '(41 . 5.0) '(42 . 5.0) '(43 . 5.0) '(50 . 0.0)))
+                                (PVRectSgs_SetBlockVisibility (entlast) "M14")
+                                (ssadd (entlast) ss_pv)
+                              )
+                            )
+
+                            ;; O-3P4B: M14 Nuts at the two new brace-axis / beam-axis intersections.
+                            (if (and *sg_o3p4b_selected* (tblsearch "BLOCK" block_name))
+                              (foreach nut_pt (list c3p4b_nut_left_outer c3p4b_nut_right_outer)
+                                (entmake (list '(0 . "INSERT")
+                                               (cons 2 block_name)
+                                               '(8 . "AXIS")
+                                               (cons 10 (list (car nut_pt) (cadr nut_pt) 0.0))
                                                '(41 . 5.0) '(42 . 5.0) '(43 . 5.0) '(50 . 0.0)))
                                 (PVRectSgs_SetBlockVisibility (entlast) "M14")
                                 (ssadd (entlast) ss_pv)
@@ -1926,6 +2008,32 @@
                             (setq *sg_opost_brace_src_ents* (cons (entlast) *sg_opost_brace_src_ents*))
                           )
                         )
+                        ;; O-3P4B braces: let PostFix apply the standard O-post 30mm extension
+                        ;; and nested outer-50mm/inner-30mm brace outlines.
+                        (if *sg_o3p4b_selected*
+                          (progn
+                            (setq line_end_pt (polar (list ax_L_rx ax_L_ry 0.0) axis_angle 2000.0)
+                                  line_end_r_pt (polar (list ax_R_rx ax_R_ry 0.0) (+ axis_angle pi) 2000.0))
+                            ;; Left brace: beam-axis point to leftmost connector Nut center.
+                            (setq c3p4b_brace_start line_end_pt
+                                  c3p4b_brace_end (list (- line_start_x obolt_offset_cad) line_start_y))
+                            (entmake (list '(0 . "LINE") '(8 . "AXIS")
+                                           (cons 10 (list (car c3p4b_brace_start) (cadr c3p4b_brace_start) 0.0))
+                                           (cons 11 (list (car c3p4b_brace_end) (cadr c3p4b_brace_end) 0.0))))
+                            (setq *sg_elev_brace_ents* (cons (entlast) *sg_elev_brace_ents*)
+                                  *sg_brace_vis_ents* (cons (entlast) *sg_brace_vis_ents*)
+                                  *sg_o3p4b_brace_ents* (cons (entlast) *sg_o3p4b_brace_ents*))
+                            ;; Right brace: beam-axis point to rightmost connector Nut center.
+                            (setq c3p4b_brace_start line_end_r_pt
+                                  c3p4b_brace_end (list (+ line_start_r_x obolt_offset_cad) line_start_r_y))
+                            (entmake (list '(0 . "LINE") '(8 . "AXIS")
+                                           (cons 10 (list (car c3p4b_brace_start) (cadr c3p4b_brace_start) 0.0))
+                                           (cons 11 (list (car c3p4b_brace_end) (cadr c3p4b_brace_end) 0.0))))
+                            (setq *sg_elev_brace_ents* (cons (entlast) *sg_elev_brace_ents*)
+                                  *sg_brace_vis_ents* (cons (entlast) *sg_brace_vis_ents*)
+                                  *sg_o3p4b_brace_ents* (cons (entlast) *sg_o3p4b_brace_ents*))
+                          )
+                        )
 
                         ;; Brace-connector c-post: two nested yellow rectangles + 3 Nut blocks per post
                         ;; Total X = post_half_w1 + 550 CAD  ->  half X (conn_half_x) = (post_half_w1 + 550) / 2
@@ -2002,11 +2110,17 @@
                         (if (= *sg_global_elev_type* 2)
                           (progn
                             (setq obrace_conn_block
-                              (cond
-                                ((or (= *sg_global_post_d* 60.0) (= *sg_global_post_d* 63.0)) "o-brace-connector-2")
-                                ((= *sg_global_post_d* 76.0) "o-brace-connector-5")
-                                ((= *sg_global_post_d* 89.0) "o-brace-connector-8")
-                                (t nil)))
+                              (if *sg_o3p4b_selected*
+                                (cond
+                                  ((and (>= *sg_global_post_d* 60.0) (<= *sg_global_post_d* 63.0)) "o-brace-connector-3")
+                                  ((= *sg_global_post_d* 76.0) "o-brace-connector-6")
+                                  ((= *sg_global_post_d* 89.0) "o-brace-connector-9")
+                                  (t nil))
+                                (cond
+                                  ((or (= *sg_global_post_d* 60.0) (= *sg_global_post_d* 63.0)) "o-brace-connector-2")
+                                  ((= *sg_global_post_d* 76.0) "o-brace-connector-5")
+                                  ((= *sg_global_post_d* 89.0) "o-brace-connector-8")
+                                  (t nil))))
                             (if (and obrace_conn_block (tblsearch "BLOCK" obrace_conn_block))
                               (progn
                                 (entmake (list '(0 . "INSERT")
@@ -2035,6 +2149,7 @@
                               (cond
                                 ((and (>= *sg_global_post_d* 60.0) (<= *sg_global_post_d* 76.0)) "Triangle-Connector-60~76")
                                 ((and (>  *sg_global_post_d* 76.0) (<= *sg_global_post_d* 89.0)) "Triangle-Connector-76~89")
+                                ((= *sg_global_post_d* 95.0) "Triangle-Connector-95")
                                 (t nil)
                               )
                             )
@@ -2044,13 +2159,13 @@
                                   (entmake (list '(0 . "INSERT")
                                                  (cons 2 tri_conn_block)
                                                  '(8 . "DIM")
-                                                 (cons 10 (list (+ U1_rot_x (* dim_nx opost_tri_dist_cad)) opost_tri_top_y1 0.0))
+                                                 (cons 10 (list opost_post_x1 opost_tri_top_y1 0.0))
                                                  '(41 . 1.0) '(42 . 1.0) '(43 . 1.0)
                                                  (cons 50 ang_rad)))
                                   (entmake (list '(0 . "INSERT")
                                                  (cons 2 tri_conn_block)
                                                  '(8 . "DIM")
-                                                 (cons 10 (list (+ U2_rot_x (* dim_nx opost_tri_dist_cad)) opost_tri_top_y2 0.0))
+                                                 (cons 10 (list opost_post_x2 opost_tri_top_y2 0.0))
                                                  '(41 . 1.0) '(42 . 1.0) '(43 . 1.0)
                                                  (cons 50 ang_rad)))
                                   (prompt (strcat "\n>>> Inserted '" tri_conn_block "' at U1 and U2 post/beam intersections."))
@@ -2303,9 +2418,10 @@
                 (setq i (1+ i))
               )
               (setq purlin_xlist (vl-sort purlin_xlist '(lambda (a b) (< (car a) (car b)))))
-              (if (and (member *sg_global_elev_type* '(5 6)) (= (length purlin_xlist) 6))
+              (if (and (or (member *sg_global_elev_type* '(5 6)) *sg_o3p4b_selected*)
+                       (= (length purlin_xlist) 6))
                 (progn
-                  ;; C-3P4B thumbnail purlin layers, explicitly left-to-right.
+                  ;; Six-purlin thumbnail layer order, explicitly left-to-right.
                   (setq purlin_layer_order
                          '("01Purlin-02down" "01Purlin-02up" "01Purlin-02down"
                            "01Purlin-01up" "01Purlin-01down" "01Purlin-01up")
@@ -2319,8 +2435,9 @@
                   (setq cnt_lo '(2 1) cnt_hi '(1 2))
                 )
                 (progn
-                  (if (and (member *sg_global_elev_type* '(5 6)) (/= (length purlin_xlist) 6))
-                    (prompt (strcat "\n>>> C-3P4B expected 6 purlin axes; found "
+                  (if (and (or (member *sg_global_elev_type* '(5 6)) *sg_o3p4b_selected*)
+                           (/= (length purlin_xlist) 6))
+                    (prompt (strcat "\n>>> Six-purlin thumbnail expected 6 axes; found "
                                     (itoa (length purlin_xlist)) ". Using default purlin layer split.")))
                   (setq split_idx (/ (length purlin_xlist) 2)
                         k 0 purlin_lo nil purlin_hi nil)
@@ -2428,7 +2545,7 @@
                 (setq edata (entget en_new))
                 (entmod (subst (cons 8 "03Brace") (assoc 8 edata) edata))
                 (ssadd en_new ss_scaled_all)
-                (if (member *sg_global_elev_type* '(5 6))
+                (if (or (member *sg_global_elev_type* '(5 6)) *sg_o3p4b_selected*)
                   (setq c3p4b_brace_copy_list (cons en_new c3p4b_brace_copy_list)))
                 (setq en_new (entnext en_new))
               )
@@ -2666,6 +2783,98 @@
               )
               )
               (prompt "\n>>> C-3P4B thumbnail brace ends clipped to beam and coincident on each post axis.")
+            )
+          )
+          ;; O-3P4B thumbnail: trim each new brace to the beam-axis at its upper end,
+          ;; and connect its lower end to the nearest post-axis.
+          (if (and *sg_o3p4b_selected* *sg_o3p4b_brace_ents* c3p4b_brace_copy_list
+                   beam_copy_ent (entget beam_copy_ent)
+                   post_copy_list (>= (length post_copy_list) 2))
+            (progn
+              (setq sorted_posts
+                      (vl-sort post_copy_list
+                        '(lambda (a b)
+                           (< (car (cdr (assoc 10 (entget a))))
+                              (car (cdr (assoc 10 (entget b)))))))
+                    c3_post_x0 (car (cdr (assoc 10 (entget (nth 0 sorted_posts)))))
+                    c3_post_x1 (car (cdr (assoc 10 (entget (nth 1 sorted_posts)))))
+                    beam_edata (entget beam_copy_ent)
+                    beam_pt10 (cdr (assoc 10 beam_edata))
+                    beam_pt11 (cdr (assoc 11 beam_edata)))
+              (foreach src *sg_o3p4b_brace_ents*
+                (if (and src (entget src))
+                  (progn
+                    (setq src_data (entget src)
+                          src_pt10 (cdr (assoc 10 src_data))
+                          src_pt11 (cdr (assoc 11 src_data))
+                          src_copy_pt10
+                            (list (+ (car scale_center)
+                                     (* (- (+ (car src_pt10) axis_copy_dist) (car scale_center)) 0.2))
+                                  (+ (cadr scale_center)
+                                     (* (- (cadr src_pt10) (cadr scale_center)) 0.2)))
+                          src_copy_pt11
+                            (list (+ (car scale_center)
+                                     (* (- (+ (car src_pt11) axis_copy_dist) (car scale_center)) 0.2))
+                                  (+ (cadr scale_center)
+                                     (* (- (cadr src_pt11) (cadr scale_center)) 0.2))))
+                    (foreach en c3p4b_brace_copy_list
+                      (if (and en (entget en))
+                        (progn
+                          (setq edata (entget en)
+                                pt10 (cdr (assoc 10 edata))
+                                pt11 (cdr (assoc 11 edata)))
+                          (if (or
+                                (and (< (abs (- (car pt10) (car src_copy_pt10))) 0.01)
+                                     (< (abs (- (cadr pt10) (cadr src_copy_pt10))) 0.01)
+                                     (< (abs (- (car pt11) (car src_copy_pt11))) 0.01)
+                                     (< (abs (- (cadr pt11) (cadr src_copy_pt11))) 0.01))
+                                (and (< (abs (- (car pt10) (car src_copy_pt11))) 0.01)
+                                     (< (abs (- (cadr pt10) (cadr src_copy_pt11))) 0.01)
+                                     (< (abs (- (car pt11) (car src_copy_pt10))) 0.01)
+                                     (< (abs (- (cadr pt11) (cadr src_copy_pt10))) 0.01)))
+                            (progn
+                              (if (> (cadr pt10) (cadr pt11))
+                                (setq brace_top_code 10 brace_top_pt pt10
+                                      brace_bot_code 11 brace_bot_pt pt11)
+                                (setq brace_top_code 11 brace_top_pt pt11
+                                      brace_bot_code 10 brace_bot_pt pt10))
+                              (setq ix1 (car pt10) iy1 (cadr pt10)
+                                    ix2 (car pt11) iy2 (cadr pt11)
+                                    ix3 (car beam_pt10) iy3 (cadr beam_pt10)
+                                    ix4 (car beam_pt11) iy4 (cadr beam_pt11)
+                                    brace_intersection_den (- (* (- ix1 ix2) (- iy3 iy4))
+                                                               (* (- iy1 iy2) (- ix3 ix4))))
+                              (if (> (abs brace_intersection_den) 1e-8)
+                                (setq brace_intersection_x
+                                        (/ (- (* (- (* ix1 iy2) (* iy1 ix2)) (- ix3 ix4))
+                                              (* (- ix1 ix2) (- (* ix3 iy4) (* iy3 ix4))))
+                                           brace_intersection_den)
+                                      brace_intersection_y
+                                        (/ (- (* (- (* ix1 iy2) (* iy1 ix2)) (- iy3 iy4))
+                                              (* (- iy1 iy2) (- (* ix3 iy4) (* iy3 ix4))))
+                                           brace_intersection_den)))
+                              (setq nearest_post_x
+                                      (if (< (abs (- (car brace_bot_pt) c3_post_x0))
+                                             (abs (- (car brace_bot_pt) c3_post_x1)))
+                                        c3_post_x0 c3_post_x1)
+                                    edata (entget en))
+                              (if (> (abs brace_intersection_den) 1e-8)
+                                (entmod (subst (cons brace_top_code
+                                                     (list brace_intersection_x brace_intersection_y (caddr brace_top_pt)))
+                                               (assoc brace_top_code edata) edata)))
+                              (setq edata (entget en))
+                              (entmod (subst (cons brace_bot_code
+                                                   (list nearest_post_x (cadr brace_bot_pt) (caddr brace_bot_pt)))
+                                             (assoc brace_bot_code edata) edata))
+                            )
+                          )
+                        )
+                      )
+                    )
+                  )
+                )
+              )
+              (prompt "\n>>> O-3P4B thumbnail braces connected between beam-axis and post-axes.")
             )
           )
           ;; Extend/clip post-axis copies to exact beam-angle-axis intersection + ground
@@ -3125,7 +3334,7 @@
   (setq *sg_insert_center_pt* nil)
 
   ;; 清理全局变量（在复制轴线之后执行）
-  (setq *sg_global_h* nil *sg_global_hole* nil *sg_global_sf* nil *sg_title_ents_list* nil *sg_left_dims_global* nil *sg_top_dims_global* nil *sg_upper_only_ents* nil *sg_global_axis_y_list* nil *sg_global_startX* nil *sg_global_endX* nil *sg_global_dim_x_vert* nil *sg_global_pt_x* nil *sg_global_w_eval* nil *sg_global_gap* nil *sg_global_start_vx* nil *sg_global_zd_eval* nil *sg_global_dim_y* nil *sg_global_dim_y2* nil *sg_global_top_y* nil *sg_global_axis_y2_baseline* nil *sg_global_vx_list* nil *sg_global_bottom_y* nil *sg_global_bottom_dim_y* nil *sg_global_clearance* nil *sg_global_angle* nil *sg_global_nop* nil *sg_global_elev_type* nil *sg_global_post_w* nil *sg_global_post_d* nil *sg_global_beam_h* nil *sg_global_purlin_H* nil *sg_global_new_line_x1* nil *sg_scale_center_x* nil *sg_scale_center_y* nil *sg_elev_purlin_ents* nil *sg_elev_cross_ent* nil *sg_elev_beam_ent* nil *sg_elev_post_ents* nil *sg_elev_brace_ents* nil *sg_brace_track_ents* nil *sg_brace_vis_ents* nil *sg_opost_brace_src_ents* nil *sg_opost_screw_pile_bot_y* nil)
+  (setq *sg_global_h* nil *sg_global_hole* nil *sg_global_sf* nil *sg_title_ents_list* nil *sg_left_dims_global* nil *sg_top_dims_global* nil *sg_upper_only_ents* nil *sg_global_axis_y_list* nil *sg_global_startX* nil *sg_global_endX* nil *sg_global_dim_x_vert* nil *sg_global_pt_x* nil *sg_global_w_eval* nil *sg_global_gap* nil *sg_global_start_vx* nil *sg_global_zd_eval* nil *sg_global_dim_y* nil *sg_global_dim_y2* nil *sg_global_top_y* nil *sg_global_axis_y2_baseline* nil *sg_global_vx_list* nil *sg_global_bottom_y* nil *sg_global_bottom_dim_y* nil *sg_global_clearance* nil *sg_global_angle* nil *sg_global_nop* nil *sg_global_elev_type* nil *sg_global_post_w* nil *sg_global_post_d* nil *sg_global_beam_h* nil *sg_global_purlin_H* nil *sg_global_new_line_x1* nil *sg_scale_center_x* nil *sg_scale_center_y* nil *sg_elev_purlin_ents* nil *sg_elev_cross_ent* nil *sg_elev_beam_ent* nil *sg_elev_post_ents* nil *sg_elev_brace_ents* nil *sg_brace_track_ents* nil *sg_brace_vis_ents* nil *sg_opost_brace_src_ents* nil *sg_o3p4b_brace_ents* nil *sg_opost_screw_pile_bot_y* nil)
 
   (PVRectSgs_RestoreEnv)
   (command "_.-LAYER" "_ON" "*" "")
@@ -3547,8 +3756,8 @@
     (mode_tile k (if plan 1 0))
   )
   (mode_tile "val_brace_w" (if plan 1 0))
-  (mode_tile "val_post_w" (if (and (not plan) (or (= typ "0") (= typ "2") (= typ "3") (= typ "4") (= typ "5"))) 0 1))
-  (mode_tile "val_post_d" (if (and (not plan) (= typ "1")) 0 1))
+  (mode_tile "val_post_w" (if (and (not plan) (or (= typ "0") (= typ "2") (= typ "3") (= typ "4"))) 0 1))
+  (mode_tile "val_post_d" (if (and (not plan) (or (= typ "1") (= typ "5"))) 0 1))
   (mode_tile "val_phc_diameter" (if (and (not plan) phc) 0 1))
   (mode_tile "val_phc_exposure" (if (and (not plan) phc) 0 1))
   (mode_tile "val_ew_slope" (if model 0 1))
@@ -3690,7 +3899,8 @@
   )
   (if (= res 1)
     (progn
-      (setq h (atof h_str) w (atof w_str) n (atoi n_str) m (atoi m_str) hole (atof hole_str) zn (atoi zn_str) zd (atof zd_str) zde (atof zde_str) clearance (atof clearance_str) angle_val (atof angle_str) nop (atoi nop_str) elev_type (if (= view_str "elev") (1+ (atoi elev_str)) 0) post_w (atof post_w_str) brace_w (atof brace_w_str) post_d (atof post_d_str) phc_diameter (atof phc_diameter_str) phc_exposure (atof phc_exposure_str) beam_h (max 50.0 (if (> (atof beam_h_str) 0) (atof beam_h_str) 100.0)) purlin_H (max 60.0 (if (> (atof purlin_H_str) 0) (atof purlin_H_str) 80.0)))
+      ;; O-3P4B (dialog index 5) temporarily uses O-post elevation type 2.
+      (setq h (atof h_str) w (atof w_str) n (atoi n_str) m (atoi m_str) hole (atof hole_str) zn (atoi zn_str) zd (atof zd_str) zde (atof zde_str) clearance (atof clearance_str) angle_val (atof angle_str) nop (atoi nop_str) elev_type (if (= view_str "elev") (if (= (atoi elev_str) 5) 2 (1+ (atoi elev_str))) 0) post_w (atof post_w_str) brace_w (atof brace_w_str) post_d (atof post_d_str) phc_diameter (atof phc_diameter_str) phc_exposure (atof phc_exposure_str) beam_h (max 50.0 (if (> (atof beam_h_str) 0) (atof beam_h_str) 100.0)) purlin_H (max 60.0 (if (> (atof purlin_H_str) 0) (atof purlin_H_str) 80.0)))
       (if (and (> h 0) (> w 0) (> n 0) (> m 0) (> hole 0)
                (or (= elev_type 0) (> brace_w 40.0))
                (or (/= elev_type 4) (and (> phc_diameter 0) (>= phc_exposure 0) (> post_w 0))))
@@ -4008,7 +4218,7 @@
                   ;; Turn OFF everything that could interfere with selection (especially PV)
                   (command "_.-LAYER" "_OFF" "purlin,beam,PV,DIM" "")
                   (setq *sg_pvrect_layers_off* T)
-                  (setq *sg_last_ent_before_macro* (entlast) *sg_global_n* n *sg_global_m* m *sg_global_zn* zn *sg_global_center_x* center_x *sg_global_axis_y2_baseline* axis_y2 *sg_global_h* h *sg_global_hole* hole *sg_global_sf* SF *sg_global_startX* startX *sg_global_endX* endX *sg_global_dim_x_vert* dim_x_vert *sg_global_pt_x* (car pt) *sg_global_w_eval* w_eval *sg_global_gap* gap *sg_global_start_vx* start_vx *sg_global_zd_eval* zd_eval *sg_global_dim_y* dim_y *sg_global_dim_y2* dim_y2 *sg_global_top_y* top_y *sg_global_vx_list* vx_list *sg_global_bottom_y* bottom_y *sg_global_bottom_dim_y* (- bottom_y (* 600.0 SF)) *sg_global_clearance* clearance *sg_global_angle* angle_val *sg_global_nop* nop *sg_global_elev_type* elev_type *sg_global_post_w* post_w *sg_global_brace_w* brace_w *sg_global_post_d* post_d *sg_global_phc_diameter* phc_diameter *sg_global_phc_exposure* phc_exposure *sg_global_beam_h* beam_h *sg_global_purlin_H* purlin_H *sg_global_new_line_x1* nil *sg_scale_center_x* nil *sg_scale_center_y* nil *sg_old_osmode_global* old_osmode *sg_old_layer_global* old_layer)
+                  (setq *sg_last_ent_before_macro* (entlast) *sg_global_n* n *sg_global_m* m *sg_global_zn* zn *sg_global_center_x* center_x *sg_global_axis_y2_baseline* axis_y2 *sg_global_h* h *sg_global_hole* hole *sg_global_sf* SF *sg_global_startX* startX *sg_global_endX* endX *sg_global_dim_x_vert* dim_x_vert *sg_global_pt_x* (car pt) *sg_global_w_eval* w_eval *sg_global_gap* gap *sg_global_start_vx* start_vx *sg_global_zd_eval* zd_eval *sg_global_dim_y* dim_y *sg_global_dim_y2* dim_y2 *sg_global_top_y* top_y *sg_global_vx_list* vx_list *sg_global_bottom_y* bottom_y *sg_global_bottom_dim_y* (- bottom_y (* 600.0 SF)) *sg_global_clearance* clearance *sg_global_angle* angle_val *sg_global_nop* nop *sg_global_elev_type* elev_type *sg_o3p4b_selected* (and (= view_str "elev") (= (atoi elev_str) 5)) *sg_global_post_w* post_w *sg_global_brace_w* brace_w *sg_global_post_d* post_d *sg_global_phc_diameter* phc_diameter *sg_global_phc_exposure* phc_exposure *sg_global_beam_h* beam_h *sg_global_purlin_H* purlin_H *sg_global_new_line_x1* nil *sg_scale_center_x* nil *sg_scale_center_y* nil *sg_old_osmode_global* old_osmode *sg_old_layer_global* old_layer)
                   (if (= elev_type 0)
                     (progn
                       ;; Plan view still uses ZHWBZH for axis bubbles and dimensions.
